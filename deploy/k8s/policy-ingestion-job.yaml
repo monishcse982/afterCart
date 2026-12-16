@@ -1,0 +1,34 @@
+# Replace the image with an immutable digest after applying database migrations.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: aftercart-policy-ingestion
+  labels:
+    app: aftercart
+    component: policy-ingestion
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: aftercart
+        component: policy-ingestion
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: ingest
+          image: REPLACE_WITH_IMMUTABLE_IMAGE
+          imagePullPolicy: IfNotPresent
+          workingDir: /app
+          command: ["python", "-m", "app.db.policy_ingestion"]
+          args: ["--manifest", "fixtures/policies/manifest.json"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aftercart-database
+                  key: DATABASE_URL
+            - name: IMAGE_VERSION
+              value: REPLACE_WITH_IMAGE_DIGEST

@@ -1,0 +1,42 @@
+[project]
+name = "aftercart"
+version = "0.1.0"
+description = "AI-assisted order support for a simulated store."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # API
+    "fastapi>=0.167.0",
+    "pydantic==2.14.4",
+    "uvicorn==0.56.0",
+    # Persistence and policy retrieval
+    "pgvector==0.5.1",
+    "tortoise-orm[asyncpg]==1.1.9",
+    # AI workflow
+    "langchain>=1.6.0",
+    "langgraph>=1.3.2",
+    "pydantic-settings>=2.16.4",
+    "asgi-correlation-id>=5.0.1",
+    "pyjwt[crypto]>=2.15.1",
+    "starlette>=1.10.0",
+    "scalar-fastapi>=1.14.0",
+    "markdown-it-py>=4.3.0",
+]
+
+[dependency-groups]
+dev = ["ruff==0.17.7"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tortoise generates long field definitions and the SQL must remain readable.
+"app/migrations/*.py" = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

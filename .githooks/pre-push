@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+ref_file=$(mktemp)
+trap 'rm -f "$ref_file"' EXIT
+cat > "$ref_file"
+
+scripts/codestyle.sh check
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [[ "$local_sha" =~ ^0+$ ]]; then
+        continue
+    fi
+    python3 scripts/check-git-content.py --revision "$local_sha"
+done < "$ref_file"
+
+if ! command -v ggshield >/dev/null 2>&1; then
+    echo "ggshield is required for the pre-push history scan." >&2
+    exit 1
+fi
+ggshield secret scan pre-push --no-check-for-updates "$@" < "$ref_file"

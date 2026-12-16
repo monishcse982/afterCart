@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+git diff --cached --check
+python3 scripts/check-git-content.py --staged
+scripts/codestyle.sh check
+
+if ! command -v ggshield >/dev/null 2>&1; then
+    echo "ggshield is required for the pre-commit secret scan." >&2
+    exit 1
+fi
+ggshield secret scan pre-commit --no-check-for-updates

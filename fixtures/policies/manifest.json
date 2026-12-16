@@ -1,0 +1,38 @@
+[
+  {
+    "policy_type": "return",
+    "version": "AFTER_CART_DECEMBER_16_1797379200",
+    "effective_from": "2026-12-16T00:00:00Z",
+    "title": "Returns and item review",
+    "source": "aftercart/policies/returns",
+    "file": "returns.md",
+    "rule_config": {
+      "window_days": 30
+    }
+  },
+  {
+    "policy_type": "damaged_item",
+    "version": "AFTER_CART_DECEMBER_16_1797379200",
+    "effective_from": "2026-12-16T00:00:00Z",
+    "title": "Damaged item replacement",
+    "source": "aftercart/policies/damaged-items",
+    "file": "damaged_items.md",
+    "rule_config": {
+      "window_days": 7
+    }
+  },
+  {
+    "policy_type": "cancellation",
+    "version": "AFTER_CART_DECEMBER_16_1797379200",
+    "effective_from": "2026-12-16T00:00:00Z",
+    "title": "Cancellation policy",
+    "source": "aftercart/policies/cancellations",
+    "file": "cancellations.md",
+    "rule_config": {
+      "allowed_statuses": [
+        "placed",
+        "processing"
+      ]
+    }
+  }
+]
