@@ -1,0 +1,426 @@
+{
+  "info": {
+    "name": "Aftercart API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Implemented Aftercart FastAPI routes. Select the environment with BASE_URL, COGNITO_DOMAIN_URL and COGNITO_CLIENT_ID. Authenticate once at collection level using Cognito PKCE. Internal routes need separate service credentials."
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "tokenName",
+        "value": "Aftercart Cognito access token",
+        "type": "string"
+      },
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/callback",
+        "type": "string"
+      },
+      {
+        "key": "useBrowser",
+        "value": true,
+        "type": "boolean"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{COGNITO_DOMAIN_URL}}/oauth2/authorize",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{COGNITO_DOMAIN_URL}}/oauth2/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{{COGNITO_CLIENT_ID}}",
+        "type": "string"
+      },
+      {
+        "key": "clientSecret",
+        "value": "",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid email",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "headerPrefix",
+        "value": "Bearer",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "limit",
+      "value": "20"
+    },
+    {
+      "key": "offset",
+      "value": "0"
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "item_id",
+      "value": ""
+    },
+    {
+      "key": "preview_id",
+      "value": ""
+    },
+    {
+      "key": "action_request_id",
+      "value": ""
+    },
+    {
+      "key": "idempotency_key",
+      "value": ""
+    },
+    {
+      "key": "INTERNAL_ACCESS_TOKEN",
+      "value": ""
+    },
+    {
+      "key": "INTERNAL_DELEGATION_TOKEN",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "Operational checks; no authentication.",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/health/live",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/health/ready",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "description": "Current Cognito-authenticated customer.",
+      "item": [
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/me",
+            "description": "Creates the customer row on the first authenticated request; later calls return the same ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "description": "Customer-owned order and shipment reads.",
+      "item": [
+        {
+          "name": "List orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/orders?limit={{limit}}&offset={{offset}}",
+            "description": "Newest orders first; excludes soft-deleted orders."
+          },
+          "response": []
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}",
+            "description": "Returns the owned order and non-deleted items."
+          },
+          "response": []
+        },
+        {
+          "name": "List shipment events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}/shipment-events?limit={{limit}}&offset={{offset}}",
+            "description": "Events for an owned order, oldest first."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Policies",
+      "description": "Published policy versions effective now.",
+      "item": [
+        {
+          "name": "Current return policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/policies/return/current",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Current damaged-item policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/policies/damaged_item/current",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Current cancellation policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/policies/cancellation/current",
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Resolutions",
+      "description": "Decision previews and durable action requests.",
+      "item": [
+        {
+          "name": "Preview return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}/previews",
+            "description": "Requires an owned, non-deleted item. Eligible decisions create a 15-minute preview.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_type\": \"return\",\n  \"item_id\": \"{{item_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preview replacement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}/previews",
+            "description": "Uses the damaged_item policy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_type\": \"replacement\",\n  \"item_id\": \"{{item_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preview cancellation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}/previews",
+            "description": "No item_id for cancellation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_type\": \"cancellation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get preview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/previews/{{preview_id}}",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "url": "{{BASE_URL}}/api/v1/previews/{{preview_id}}/confirm",
+            "description": "No body. Set a new key for each new confirmation; reuse the same key to retry this preview."
+          },
+          "response": []
+        },
+        {
+          "name": "Reject preview",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/previews/{{preview_id}}/reject",
+            "description": "No body. Only a pending, unused preview can be rejected."
+          },
+          "response": []
+        },
+        {
+          "name": "List order action requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}/action-requests?limit={{limit}}&offset={{offset}}",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Get action request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/action-requests/{{action_request_id}}",
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Internal (future MCP)",
+      "description": "Requires a distinct Cognito M2M token plus a short-lived, backend-issued customer delegation. The ordinary user token will not work.",
+      "item": [
+        {
+          "name": "Get order facts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Aftercart-Delegation",
+                "value": "{{INTERNAL_DELEGATION_TOKEN}}"
+              }
+            ],
+            "url": "{{BASE_URL}}/internal/v1/orders/{{order_id}}/facts",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{INTERNAL_ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List internal shipment events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Aftercart-Delegation",
+                "value": "{{INTERNAL_DELEGATION_TOKEN}}"
+              }
+            ],
+            "url": "{{BASE_URL}}/internal/v1/orders/{{order_id}}/shipment-events?limit={{limit}}&offset={{offset}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{INTERNAL_ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

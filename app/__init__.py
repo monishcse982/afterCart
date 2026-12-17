@@ -1,0 +1,1 @@
+"""Aftercart backend."""
