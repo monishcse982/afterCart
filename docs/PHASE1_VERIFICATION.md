@@ -1,5 +1,19 @@
 # Phase 1 backend verification
 
+## Automated unit checks
+
+Run the local unit suite before the manual checks:
+
+```sh
+uv run --locked python -m unittest discover -s tests -v
+```
+
+The unit suite checks JWT rejection, delegation scope, ownership at the service
+boundary, preview input, policy parsing, and decision deadlines. It uses mock
+keys and an injected clock. It does not contact Cognito or write to a database.
+Use the steps below to verify token issuance, PostgreSQL constraints, concurrent
+confirmation, idempotency, ingestion publication, and read-only database grants.
+
 Use this procedure with a disposable PostgreSQL database and real Cognito test accounts.
 The [Postman collection](../postman/Aftercart.postman_collection.json) contains the public requests.
 Record the responses and database rows for each check.

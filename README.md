@@ -70,6 +70,16 @@ If an existing development database still has `example-v2`, use the
 
 ## Code style
 
+Run the backend unit tests with Python's standard library. They need no extra
+test dependency or database connection:
+
+```sh
+uv run --locked python -m unittest discover -s tests -v
+```
+
+The [Phase 1 verification procedure](docs/PHASE1_VERIFICATION.md) still covers
+PostgreSQL transactions, Cognito login, and deployment permissions.
+
 Run `scripts/codestyle.sh` to check Python files with Ruff. Run
 `scripts/codestyle.sh format` to apply Ruff's lint fixes and formatting.
 
@@ -81,6 +91,6 @@ commits being pushed. Secret scanning requires an installed and authenticated
 `ggshield` CLI. The script uses the Ruff version in `uv.lock` through
 `uv run --locked`.
 
-GitHub Actions runs Ruff, the content guard, and a Gitleaks history scan on
-pull requests and pushes to `master`. Test and coverage gates will be added
-with the backend test suite; no empty coverage threshold is enforced now.
+GitHub Actions runs Ruff, the unit tests, the content guard, and a Gitleaks
+history scan on pull requests and pushes to `master`. A coverage gate is not
+configured yet.
