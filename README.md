@@ -94,3 +94,16 @@ commits being pushed. Secret scanning requires an installed and authenticated
 GitHub Actions runs Ruff, the unit tests, the content guard, and a Gitleaks
 history scan on pull requests and pushes to `master`. A coverage gate is not
 configured yet.
+
+## Pull request checks
+
+The workflow also validates GitHub Actions files. Set these checks as required
+for `master` after the first workflow run creates their status names:
+
+- `Python quality and unit tests`
+- `GitHub Actions workflows`
+- `Secret scan`
+
+Require the branch to be up to date before merge. Zipp uses the same pattern.
+Aftercart has no frontend, Helm chart, or container image yet, so those Zipp
+checks do not apply here.

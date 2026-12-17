@@ -1,4 +1,4 @@
-name: Python quality
+name: Build and safety checks
 
 on:
   pull_request:
@@ -8,30 +8,65 @@ on:
 permissions:
   contents: read
 
-jobs:
-  quality:
-    name: Ruff and content guard
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v10
-        with:
-          python-version: "3.15"
-          version: latest-known
-      - run: uv sync --locked
-      - run: scripts/codestyle.sh check
-      - run: uv run --locked python -m unittest discover -s tests -v
-      - run: python3 scripts/check-git-content.py --tracked
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
-  secret-scan:
-    name: Git history secret scan
-    runs-on: ubuntu-latest
+jobs:
+  python:
+    name: Python quality and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.12.17"
+          enable-cache: true
+      - name: Install Python and locked dependencies
+        run: |
+          uv python install 3.15
+          uv sync --locked --group dev --python 3.15
+      - name: Check code style
+        run: scripts/codestyle.sh check
+      - name: Run unit tests
+        run: uv run --locked --no-sync python -m unittest discover -s tests -v
+
+  workflows:
+    name: GitHub Actions workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v3
+          persist-credentials: false
+      - name: Check committed content and file paths
+        run: python3 scripts/check-git-content.py --tracked
+      - name: Scan Git history for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_VERSION: "8.30.1"
           GITLEAKS_ENABLE_COMMENTS: "false"
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
