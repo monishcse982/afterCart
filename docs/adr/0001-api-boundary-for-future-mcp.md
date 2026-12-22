@@ -1,6 +1,6 @@
 # ADR 0001: Keep the API as the authority for MCP order access
 
-- **Status:** Accepted architecture; MCP integration remains pending.
+- **Status:** Superseded by [ADR 0003](0003-customer-authenticated-mcp-reads.md) for order-read authentication.
 - **Date:** 2026-12-14
 - **Scope:** Customer APIs, internal order reads, and future MCP tools.
 

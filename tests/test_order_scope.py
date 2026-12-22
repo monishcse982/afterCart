@@ -4,12 +4,23 @@ import unittest
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+from app.api.routes.order import get_order_facts
 from app.api.services.order import OrderService
 from app.core.exceptions import ResourceNotFoundError
 from app.db.models.customers import Customer
 
 
 class OrderScopeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_order_facts_route_passes_authenticated_customer(self) -> None:
+        customer = Customer(id=uuid4(), auth_issuer="issuer", auth_subject="subject")
+        order_id = uuid4()
+        service = AsyncMock()
+
+        result = await get_order_facts(service, customer, order_id)
+
+        self.assertIs(result, service.get_order_facts.return_value)
+        service.get_order_facts.assert_awaited_once_with(customer, order_id)
+
     async def test_order_lookup_uses_authenticated_customer_id(self) -> None:
         customer = Customer(id=uuid4(), auth_issuer="issuer", auth_subject="subject")
         order_id = uuid4()
@@ -38,6 +49,22 @@ class OrderScopeTests(unittest.IsolatedAsyncioTestCase):
             await service.get_order_shipment_events(customer, order_id, 20, 0)
 
         shipment_repository.get_shipments.assert_not_awaited()
+
+    async def test_order_facts_check_ownership_before_shipment(self) -> None:
+        customer = Customer(id=uuid4(), auth_issuer="issuer", auth_subject="subject")
+        order_id = uuid4()
+        order_repository = AsyncMock()
+        order_repository.get_order.return_value = None
+        shipment_repository = AsyncMock()
+        service = OrderService(order_repository, shipment_repository)
+
+        with self.assertRaises(ResourceNotFoundError):
+            await service.get_order_facts(customer, order_id)
+
+        order_repository.get_order.assert_awaited_once_with(
+            customer_id=customer.id, order_id=order_id
+        )
+        shipment_repository.get_latest_shipment.assert_not_awaited()
 
     async def test_order_list_passes_customer_to_repository(self) -> None:
         customer = Customer(id=uuid4(), auth_issuer="issuer", auth_subject="subject")

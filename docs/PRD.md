@@ -194,4 +194,4 @@ The first release is ready for portfolio demonstration when:
 
 ## 12. Delivery sequence
 
-See the [implementation plan](IMPLEMENTATION_PLAN.md) for the active phase order. Phase 1 covers the complete deterministic backend and knowledge ingestion. Later phases are placeholders until their work is planned.
+See the [implementation plan](IMPLEMENTATION_PLAN.md) for the phase order. Phase 1 covers the deterministic backend and knowledge ingestion. The [Phase 2 plan](PHASE2_IMPLEMENTATION_PLAN.md) covers MCP and the AI workflow.

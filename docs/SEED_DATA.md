@@ -16,7 +16,7 @@ development or demonstration database.
    uv run --locked python -m app.db.seed --customer-id <customer-uuid>
    ```
 
-   `.env` supplies `DATABASE_URL`. The command uses the application database
+   `../app.env` supplies `DATABASE_URL`. The command uses the application database
    role and needs normal insert/select permissions, not schema-change rights.
    The command uses the current UTC date unless `--as-of YYYY-MM-DD` is supplied.
    Record the date shown in its output and use that same date on reruns. Delivery

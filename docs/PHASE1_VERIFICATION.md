@@ -8,7 +8,7 @@ Run the local unit suite before the manual checks:
 uv run --locked python -m unittest discover -s tests -v
 ```
 
-The unit suite checks JWT rejection, delegation scope, ownership at the service
+The unit suite checks JWT rejection, ownership at the service
 boundary, preview input, policy parsing, and decision deadlines. It uses mock
 keys and an injected clock. It does not contact Cognito or write to a database.
 Use the steps below to verify token issuance, PostgreSQL constraints, concurrent
@@ -21,7 +21,7 @@ Record the responses and database rows for each check.
 ## 1. Prepare known data
 
 1. **Apply** the current migration to the disposable database.
-2. **Start** FastAPI with the same `.env` used by the seed and ingestion commands.
+2. **Start** FastAPI with the same `../app.env` used by the seed and ingestion commands.
 3. **Call** `GET /health/live` and `GET /health/ready`; expect `200` from both.
 4. **Sign in** as customer A through Cognito and call `GET /api/v1/me`.
 5. **Save** customer A's UUID and access token in your local Postman environment.
@@ -203,29 +203,24 @@ Expect the preview to be `consumed`.
 Expect the order to be `cancelled` and its version to increase by one.
 Failed and replayed requests must not add another action or audit event.
 
-## 8. Check internal reads and policy knowledge
+## 8. Check order facts and policy knowledge
 
-1. **Configure** the separate Cognito service client, internal scope, and delegation secret.
-2. **Get** a service access token for that client.
-3. **Issue** a short-lived customer delegation for customer A after verifying A's identity.
-4. **Call** `/internal/v1/orders/{order_id}/facts` with both credentials.
-   Compare its order facts with the public owned order response.
-5. **Call** the internal route for B's order with A's delegation.
+1. **Call** `/api/v1/orders/{order_id}/facts` with customer A's access token.
+   Compare its order details with `/api/v1/orders/{order_id}`.
+2. **Call** the facts route for B's order with A's token.
    Expect `404`.
-6. **Remove** either credential and repeat the internal call.
-   Expect an authentication failure.
-7. **Repeat** policy ingestion with the same manifest.
+3. **Remove** the bearer token and repeat the facts call.
+   Expect `401`.
+4. **Call** `/api/v1/orders/{order_id}/shipment-events` with A's token.
+   Expect only the owned order's events and complete paging metadata.
+5. **Repeat** policy ingestion with the same manifest.
    Expect zero inserted passages and 34 unchanged passages.
-8. **Search** for `return window` with `PolicyRepository.search_passages`.
+6. **Search** for `return window` with `PolicyRepository.search_passages`.
    Expect the active December version, source, text, and line numbers.
-9. **Run** an invalid manifest against the disposable database.
+7. **Run** an invalid manifest against the disposable database.
    Expect a failed `ingestion_runs` row and unchanged published policy data.
-10. **Test** the read-only knowledge role after creating it.
+8. **Test** the read-only knowledge role after creating it.
     It must read policy data and fail to read customer, order, preview, or action tables.
-
-The internal order routes have no production caller yet.
-The future MCP service will supply that caller.
-Do not mark internal parity complete until both credentials and ownership checks pass.
 
 ## Record the result
 

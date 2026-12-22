@@ -6,7 +6,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from scalar_fastapi import add_scalar_reference
 
-from app.api.routes.internal_order import router as internal_order_router
 from app.api.routes.order import router as order_router
 from app.api.routes.policy import router as policy_router
 from app.api.routes.resolution import router as resolution_router
@@ -85,4 +84,3 @@ app.include_router(user_router, prefix="/api/v1")
 app.include_router(order_router, prefix="/api/v1")
 app.include_router(policy_router, prefix="/api/v1")
 app.include_router(resolution_router, prefix="/api/v1")
-app.include_router(internal_order_router)

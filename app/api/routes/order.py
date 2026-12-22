@@ -4,7 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.api.schemas.common import Page
-from app.api.schemas.order import OrderDetail, OrderSummary, ShipmentEventResponse
+from app.api.schemas.order import (
+    OrderDetail,
+    OrderFacts,
+    OrderSummary,
+    ShipmentEventResponse,
+)
 from app.api.services.auth import CurrentCustomer
 from app.api.services.order import OrderService
 from app.db.repository.order import OrderRepository
@@ -52,3 +57,12 @@ async def shipment_events(
     return await order_service.get_order_shipment_events(
         customer, order_id, limit=limit, offset=offset
     )
+
+
+@router.get("/{order_id}/facts", response_model=OrderFacts)
+async def get_order_facts(
+    order_service: OrderServiceDep,
+    customer: CurrentCustomer,
+    order_id: UUID,
+) -> OrderFacts:
+    return await order_service.get_order_facts(customer, order_id)

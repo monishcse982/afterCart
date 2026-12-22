@@ -13,10 +13,8 @@ using order and preview requests. Set `preview_id` from an eligible preview and
 `idempotency_key` for each *new* confirmation, and retain that key when retrying
 the same confirmation.
 
-The `Internal (future MCP)` folder requires a separate Cognito M2M access token
-and a short-lived customer delegation. The user access token from the collection
-does not authorize those requests. Those routes fail closed until internal
-authentication is configured.
+The `Get order facts` request sits in the `Orders` folder. It uses the same
+customer access token as the other order requests. FastAPI checks ownership.
 
 Importing the file creates a new Postman collection. To keep your existing
 collection, move the imported folders into it and configure OAuth on that

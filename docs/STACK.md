@@ -44,13 +44,13 @@ flowchart LR
     UI -->|REST and streamed HTTP| API[FastAPI backend]
     API --> AI[Planner and response workflow]
     AI -->|MCP over Streamable HTTP| MCP[MCP and knowledge service]
-    MCP -->|Order tools: internal read APIs| API
+    MCP -->|Order tools: customer-authenticated REST| API
     MCP -->|Knowledge tools: read-only search| KB[(Versioned policy index)]
     API -->|Tortoise ORM| DB[(Operational PostgreSQL)]
     AI -->|Model calls| LLM[Model provider]
 ```
 
-FastAPI contains the planner, response workflow, business services, and internal read APIs. The planner uses the customer request and prior tool results to select permitted MCP tools. It talks to the MCP service with the MCP protocol over Streamable HTTP. MCP order tools call backend read APIs over internal REST; MCP knowledge tools search the versioned policy index directly with read-only access. The index may use the same PostgreSQL deployment as operational data, with separate permissions. MCP never calls the chat endpoint, so this path does not start another workflow. The extra network round trip is intentional: exercising a real MCP client/server boundary is a core project goal, while the backend remains the source of truth for access and business rules. The UI and model provider do not connect to MCP or PostgreSQL directly. Local development runs the UI, FastAPI, MCP service, and PostgreSQL as separate components; observability and test tooling are additional services when enabled.
+FastAPI contains the planner, response workflow, business services, and customer-authenticated order APIs. The planner uses the customer request and prior tool results to select permitted MCP tools. It talks to the MCP service with the MCP protocol over Streamable HTTP. MCP order tools call customer order APIs over REST; MCP knowledge tools search the versioned policy index directly with read-only access. The index may use the same PostgreSQL deployment as operational data, with separate permissions. MCP never calls the chat endpoint, so this path does not start another workflow. The extra network round trip is intentional: exercising a real MCP client/server boundary is a core project goal, while the backend remains the source of truth for access and business rules. The UI and model provider do not connect to MCP or PostgreSQL directly. Local development runs the UI, FastAPI, MCP service, and PostgreSQL as separate components; observability and test tooling are additional services when enabled.
 
 A typical journey is:
 
@@ -80,9 +80,9 @@ FastAPI exposes application endpoints for authentication, conversations, order d
 
 The API derives customer identity from the authenticated session or token, never from a customer ID supplied in chat. Every order, session, preview, and action request is checked against that identity. The local demo may use pre-seeded users, but must still enforce server-side ownership.
 
-FastAPI also exposes narrow internal order read APIs for MCP. Those endpoints verify the MCP service identity and the customer context before returning order facts. MCP has no access to operational order or action tables; its knowledge store credential is limited to reading published policy passages and metadata. Use one business service implementation behind both customer and internal order APIs so access rules do not drift.
+FastAPI exposes an order facts route beside the customer order routes. It verifies the customer's Cognito access token and checks order ownership before returning facts. MCP has no access to operational order or action tables; its knowledge store credential is limited to reading published policy passages and metadata. The UI does not need to call the facts route, but that does not make it private.
 
-The browser-facing REST and SSE contract is separate from the backend's MCP client connection. MCP tool calls use Streamable HTTP; MCP's calls to internal order APIs use REST. The frontend does not need an MCP client.
+The browser-facing REST and SSE contract is separate from the backend's MCP client connection. MCP tool calls use Streamable HTTP; MCP's calls to customer order APIs use REST. The frontend does not need an MCP client.
 
 ### 4.3 Deterministic business services
 
@@ -203,7 +203,7 @@ Publish test and performance artifacts with version and environment details. A s
 
 ## 8. Implementation sequence
 
-See the [implementation plan](IMPLEMENTATION_PLAN.md). It combines the backend foundation, Cognito integration, domain APIs, deterministic actions, and knowledge ingestion into Phase 1. Later phases are named there and will be detailed when work starts.
+See the [implementation plan](IMPLEMENTATION_PLAN.md). It combines the backend foundation, Cognito integration, domain APIs, deterministic actions, and knowledge ingestion into Phase 1. The [Phase 2 plan](PHASE2_IMPLEMENTATION_PLAN.md) details MCP and the AI workflow.
 
 ## 9. Deferred options
 

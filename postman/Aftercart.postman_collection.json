@@ -2,7 +2,7 @@
   "info": {
     "name": "Aftercart API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Implemented Aftercart FastAPI routes. Select the environment with BASE_URL, COGNITO_DOMAIN_URL and COGNITO_CLIENT_ID. Authenticate once at collection level using Cognito PKCE. Internal routes need separate service credentials."
+    "description": "Implemented Aftercart FastAPI routes. Select the environment with BASE_URL, COGNITO_DOMAIN_URL and COGNITO_CLIENT_ID. Authenticate once at collection level using Cognito PKCE."
   },
   "auth": {
     "type": "oauth2",
@@ -102,14 +102,6 @@
     {
       "key": "idempotency_key",
       "value": ""
-    },
-    {
-      "key": "INTERNAL_ACCESS_TOKEN",
-      "value": ""
-    },
-    {
-      "key": "INTERNAL_DELEGATION_TOKEN",
-      "value": ""
     }
   ],
   "item": [
@@ -182,6 +174,16 @@
             "header": [],
             "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}",
             "description": "Returns the owned order and non-deleted items."
+          },
+          "response": []
+        },
+        {
+          "name": "Get order facts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/v1/orders/{{order_id}}/facts",
+            "description": "Owned order, items, and latest shipment fact. Uses the customer access token."
           },
           "response": []
         },
@@ -361,62 +363,6 @@
             "header": [],
             "url": "{{BASE_URL}}/api/v1/action-requests/{{action_request_id}}",
             "description": ""
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Internal (future MCP)",
-      "description": "Requires a distinct Cognito M2M token plus a short-lived, backend-issued customer delegation. The ordinary user token will not work.",
-      "item": [
-        {
-          "name": "Get order facts",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Aftercart-Delegation",
-                "value": "{{INTERNAL_DELEGATION_TOKEN}}"
-              }
-            ],
-            "url": "{{BASE_URL}}/internal/v1/orders/{{order_id}}/facts",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{INTERNAL_ACCESS_TOKEN}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "List internal shipment events",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Aftercart-Delegation",
-                "value": "{{INTERNAL_DELEGATION_TOKEN}}"
-              }
-            ],
-            "url": "{{BASE_URL}}/internal/v1/orders/{{order_id}}/shipment-events?limit={{limit}}&offset={{offset}}",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{INTERNAL_ACCESS_TOKEN}}",
-                  "type": "string"
-                }
-              ]
-            }
           },
           "response": []
         }
