@@ -1,23 +1,20 @@
-from pydantic import Field, SecretStr
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    log_level: str = "INFO"
+    log_level: str = "DEBUG"
     log_format: str = "plain"
     app_host: str = Field(default="localhost")
-    app_port: int = Field(default=8000)
+    app_port: int = Field(default=9000)
     app_scheme: str = Field(default="http")
     database_url: str = Field(default="sqlite://:memory:")
     migration_database_url: str = Field(default="sqlite://")
     cognito_issuer: str | None = None
     cognito_client_id: str | None = None
-    cognito_internal_client_id: str | None = None
-    cognito_internal_scope: str = "aftercart/internal.read"
-    internal_delegation_secret: SecretStr | None = None
     cors_origins: str = "http://localhost:5173"
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file="app.env", extra="ignore")
 
     @property
     def base_url(self) -> str:

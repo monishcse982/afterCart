@@ -69,12 +69,11 @@ def path_problem(path: str) -> str | None:
     if name in BLOCKED_NAMES or name.startswith(".coverage."):
         return "local artifact or credential file"
     if (
-        name == ".env" or name.startswith(".env.") or name.endswith(".env")
-    ) and name not in {
-        ".env.example",
-        ".env.sample",
-        ".env.template",
-    }:
+        name == ".env"
+        or name.startswith(".env.")
+        or name.endswith(".env")
+        or ".env." in name
+    ) and not name.endswith((".env.example", ".env.sample", ".env.template")):
         return "environment file"
     if PurePosixPath(name).suffix.lower() in BLOCKED_SUFFIXES:
         return "local artifact or credential file"

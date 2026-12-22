@@ -16,11 +16,9 @@ def _jwks_client(issuer: str) -> PyJWKClient:
     return PyJWKClient(f"{issuer.rstrip('/')}/.well-known/jwks.json", timeout=5)
 
 
-def verify_cognito_access_token(
-    token: str, *, expected_client_id: str | None = None
-) -> dict[str, Any]:
+def verify_cognito_access_token(token: str) -> dict[str, Any]:
     issuer = settings.cognito_issuer
-    client_id = expected_client_id or settings.cognito_client_id
+    client_id = settings.cognito_client_id
     if not issuer or not client_id:
         raise ApplicationError("Cognito issuer and client ID are not configured")
 

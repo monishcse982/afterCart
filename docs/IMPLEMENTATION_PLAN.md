@@ -1,21 +1,21 @@
 # Aftercart implementation plan
 
-**Status:** Phase 1 complete per the local verification reported on 16 December 2026.
+**Status:** Phase 1 complete per local verification. [Phase 2](PHASE2_IMPLEMENTATION_PLAN.md) is planned.
 
 **Related documents:** [Product requirements](PRD.md), [stack and component design](STACK.md), [Phase 1 API specification](API_SPEC.md)
 
-**Architecture decisions:** [API boundary for future MCP](adr/0001-api-boundary-for-future-mcp.md), [policy ingestion and publication](adr/0002-policy-ingestion-and-publication.md).
+**Architecture decisions:** [API boundary for future MCP](adr/0001-api-boundary-for-future-mcp.md), [customer-authenticated MCP reads](adr/0003-customer-authenticated-mcp-reads.md), [policy ingestion and publication](adr/0002-policy-ingestion-and-publication.md).
 
-This plan groups the foundation and business-journey work into one backend phase. Only Phase 1 is detailed here. The later phases are named so the boundary is clear; their tasks and acceptance criteria will be written when we start them.
+This plan covers the Phase 1 backend. The [Phase 2 plan](PHASE2_IMPLEMENTATION_PLAN.md) covers MCP and the AI workflow. Later phases remain headings here.
 
 ## Current implementation
 
-- FastAPI registers health, customer, order, policy, preview, action, and internal read routes. The [development seed](SEED_DATA.md) loads synthetic orders and policy data.
+- FastAPI registers health, customer, order, policy, preview, and action routes. The [development seed](SEED_DATA.md) loads synthetic orders and policy data.
 - The merged `0001_initial` migration adds passage and run tables plus a search index. The [ingestion guide](KNOWLEDGE_INGESTION.md) describes the operator command and Job template.
 - The user has run ingestion and verified 34 cited passages from the current December policy version.
 - Confirmation uses a database transaction, row locks, and a conditional order update for cancellation.
 - The API uses `/api/v1` routes, lowercase status values, and an injected clock. The initial demo uses UTC for calendar deadlines.
-- Internal order routes use a service token and customer delegation.
+- MCP order tools use the customer-authenticated order routes.
 
 ## Phase 1 — Deterministic backend and knowledge ingestion
 
@@ -37,11 +37,11 @@ This plan groups the foundation and business-journey work into one backend phase
 2. Accept a Cognito **access token** on protected API requests. Verify its signature using the user pool JWKS and check expiry, issuer, `token_use=access`, and the expected app client (`client_id`). Cache signing keys and handle key rotation. Reject missing or invalid tokens with `401`.
 3. Derive the application identity from the verified `(iss, sub)` pair. Look up or create the `customers` row on the first valid request in a race-safe way. Treat display name and email as profile data, never as the ownership key.
 4. Seed synthetic orders only after their customer is linked to a real Cognito subject, or provide an explicit fixture mapping for test identities. Never accept a customer ID from a chat message, query parameter, or request body as proof of identity.
-5. Keep user-facing authorization in one FastAPI dependency/service. Plan a separate, short-lived service credential and customer-bound delegation contract for the later MCP-to-backend internal APIs. Those APIs must recheck order ownership.
+5. Keep customer authorization in one FastAPI dependency. MCP order tools forward the customer's token through trusted request context. FastAPI verifies it and rechecks order ownership.
 
 **Done when:** a valid token resolves the same customer on repeat requests; wrong issuer, client, token type, or signature is rejected; and one customer cannot fetch another customer's order, even by guessing its ID.
 
-### 3. Customer and internal read APIs
+### 3. Customer read APIs
 
 Use the verified customer from the auth boundary for every customer route. Return `404` for an order or action outside that customer's scope, so IDs do not disclose another customer's data. Add pagination to collections and stable response schemas.
 
@@ -50,15 +50,14 @@ Use the verified customer from the auth boundary for every customer route. Retur
 | `GET /api/v1/me` | Return the mapped customer profile and identity-safe metadata. |
 | `GET /api/v1/orders` | List the customer's orders with pagination. |
 | `GET /api/v1/orders/{order_id}` | Return an owned order and its items. |
+| `GET /api/v1/orders/{order_id}/facts` | Return an owned order, its items, and the latest shipment fact for MCP. |
 | `GET /api/v1/orders/{order_id}/shipment-events` | Return recorded shipment facts in time order. |
 | `GET /api/v1/orders/{order_id}/action-requests` | List durable resolution requests for the owned order. |
 | `GET /api/v1/policies/{policy_type}/current` | Return the currently published policy version and source information for display. |
-| `GET /internal/v1/orders/{order_id}/facts` | Supply the later MCP order tool with a bounded, customer-scoped fact response. |
-| `GET /internal/v1/orders/{order_id}/shipment-events` | Supply the later MCP shipment tool with customer-scoped events. |
 
-The internal routes are separate from the chat route. They require service authentication and a verified customer-bound context; network location alone is not authorization. They call the same domain read services as public routes. The MCP server is not built in Phase 1.
+The MCP tools call these routes with the verified customer's access token. The token stays outside model-visible arguments and results.
 
-**Done when:** the public and internal routes return matching facts for the same customer, all cross-customer reads fail, and malformed IDs and pagination inputs receive clear errors.
+**Done when:** customer A can read A's facts, cannot read B's facts, and malformed IDs and pagination inputs receive clear errors.
 
 ### 4. Versioned policy and knowledge ingestion
 
@@ -107,7 +106,7 @@ The project owner reports completing these checks against the local setup. The p
 1. **Start** the API against a freshly migrated database. Confirm `/health/live` stays available and `/health/ready` reflects database availability.
 2. **Resolve** a valid Cognito access token to the same customer on repeat requests. Reject missing, invalid, wrong-client, and ID tokens with `401`.
 3. **Scope** order, preview, and action reads to that customer. Return `404` for another customer's IDs. Reject malformed IDs and pagination inputs with clear client errors.
-4. **Compare** public and internal order facts for the same customer. Require the internal service token and signed delegation. Reject another customer's order through both routes.
+4. **Call** the order facts and shipment routes with the customer's access token. Reject another customer's order and missing tokens.
 5. **Evaluate** return, replacement, and cancellation previews. Check eligible, ineligible, and indeterminate outcomes. Check the inclusive day-30 and day-7 deadlines.
 6. **Confirm** one eligible preview. Return `201` and one durable action. Replay its key with `200` and the same action ID. Reject key reuse for a different preview with `409`.
 7. **Race** two confirmations of one preview with different keys. Return one `201` and one `409`. Commit exactly one action and one confirmation audit event.
@@ -117,9 +116,9 @@ The project owner reports completing these checks against the local setup. The p
 
 Phase 1 ends when these checks pass and a reviewer can reproduce them without an LLM, MCP server, or frontend.
 
-## Later phases — headings only
+## Next phases
 
-- **Phase 2: AI planner and MCP/knowledge service.**
+- **Phase 2: AI planner and MCP/knowledge service.** Follow the [implementation and verification plan](PHASE2_IMPLEMENTATION_PLAN.md).
 - **Phase 3: Customer chat UI and streamed responses.**
 - **Phase 4: AI evaluation, broader test automation, observability, and deployment.**
 

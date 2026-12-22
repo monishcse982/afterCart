@@ -1,6 +1,8 @@
+import json
 from datetime import datetime
 from uuid import UUID
 
+from tortoise import Tortoise
 from tortoise.backends.base.client import BaseDBAsyncClient
 from tortoise.expressions import Q
 
@@ -15,15 +17,16 @@ class PolicyRepository:
         now: datetime,
         policy_type: PolicyType | None = None,
         limit: int = 10,
+        using_db: BaseDBAsyncClient | None = None,
     ) -> list[dict]:
         """Search only effective, published passages with citation fields."""
         if not query.strip() or not 1 <= limit <= 50:
             raise ValueError(
                 "Query must be nonempty and limit must be between 1 and 50"
             )
-        from tortoise import Tortoise
-
-        connection = Tortoise.get_connection("default")
+        connection = (
+            using_db if using_db is not None else Tortoise.get_connection("default")
+        )
         _, rows = await connection.execute_query(
             """
             SELECT p.id, p.ordinal, p.heading_path, p.block_type, p.text,
@@ -46,7 +49,11 @@ class PolicyRepository:
             """,
             [query, now, policy_type.value if policy_type else None, limit],
         )
-        return [dict(row) for row in rows]
+        results = [dict(row) for row in rows]
+        for result in results:
+            if isinstance(result["heading_path"], str):
+                result["heading_path"] = json.loads(result["heading_path"])
+        return results
 
     @staticmethod
     async def get_current(

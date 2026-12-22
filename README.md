@@ -2,22 +2,28 @@
 
 The [implementation plan](docs/IMPLEMENTATION_PLAN.md) and
 [Phase 1 API spec](docs/API_SPEC.md) describe the backend work and route contracts.
+The [Phase 2 plan](docs/PHASE2_IMPLEMENTATION_PLAN.md) covers MCP and the AI workflow.
+The [MCP build guide](docs/MCP_GETTING_STARTED.md) starts with read-only tools.
 
 ## Backend
 
-Run `uv run --locked uvicorn app.main:app --reload` to start the FastAPI server.
-The application exposes `GET /health/live`, `GET /health/ready`, customer APIs
-under `/api/v1`, and protected internal order reads under `/internal/v1`.
+Run `scripts/backend.sh` to start FastAPI. The script reads the host,
+port, and log level from `app.env` through application settings.
+The application exposes `GET /health/live`, `GET /health/ready`, and
+customer-authenticated APIs under `/api/v1`.
 Backend code lives in `app`.
+
+Run `scripts/mcp.sh` in another terminal. The MCP server reads `mcp.env`
+and checks backend readiness before serving tools. Start FastAPI first.
 
 In IntelliJ IDEA, select the shared **Aftercart Backend** run configuration.
 It runs `uvicorn` with the project `.venv` from the project root, where the
-application settings load `.env`.
+application settings load `app.env`.
 
 ## Database migrations
 
 Set `DATABASE_URL` for the application and `MIGRATION_DATABASE_URL` for schema
-changes in `.env`. The migration user needs `CREATE` on the target schema to
+changes in `app.env`. The migration user needs `CREATE` on the target schema to
 create tables and the migration recorder. Tortoise uses `asyncpg` for both
 connections. Apply migrations before starting the backend:
 
@@ -42,11 +48,9 @@ database. Rebuild a disposable development database from the current migration.
 An existing database with the old `0001_initial` already recorded cannot gain
 the new tables by rerunning `migrate`.
 
-Public routes use `COGNITO_ISSUER` and `COGNITO_CLIENT_ID`. Internal order reads
-also require a separate Cognito M2M client (`COGNITO_INTERNAL_CLIENT_ID`) with
-the configured `COGNITO_INTERNAL_SCOPE` (default `aftercart/internal.read`) and
-an `INTERNAL_DELEGATION_SECRET` of at least 32 characters. Without those values,
-internal reads fail closed. See the [API spec](docs/API_SPEC.md) for the token
+Customer routes use `COGNITO_ISSUER` and `COGNITO_CLIENT_ID`. The MCP order tools
+use the same customer-authenticated order routes. The backend checks order
+ownership on every call. See the [API spec](docs/API_SPEC.md) for the token
 contract. To load synthetic
 development orders and policy data after a real Cognito test account calls
 `/api/v1/me`, follow the [seed procedure](docs/SEED_DATA.md).

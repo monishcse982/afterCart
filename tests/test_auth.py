@@ -9,13 +9,8 @@ from uuid import uuid4
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from pydantic import SecretStr
 
 from app.api.services.auth import get_authenticated_customer
-from app.api.services.internal_auth import (
-    get_internal_customer,
-    issue_internal_delegation,
-)
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
 from app.db.models.customers import Customer
@@ -88,77 +83,6 @@ class CognitoTokenTests(unittest.TestCase):
         for token in invalid_tokens:
             with self.subTest(token=token[:20]), self.assertRaises(UnauthorizedError):
                 verify_cognito_access_token(token)
-
-
-class InternalDelegationTests(unittest.IsolatedAsyncioTestCase):
-    async def test_requires_service_token_and_matching_delegation(self) -> None:
-        customer = Customer(id=uuid4(), auth_issuer=ISSUER, auth_subject="subject")
-        with (
-            patch.object(settings, "cognito_internal_client_id", "service-client"),
-            patch.object(settings, "cognito_internal_scope", "aftercart/internal.read"),
-            patch.object(settings, "internal_delegation_secret", SecretStr("x" * 32)),
-            patch(
-                "app.api.services.internal_auth.verify_cognito_access_token",
-                return_value={
-                    "sub": "service-client",
-                    "scope": "aftercart/internal.read",
-                },
-            ) as verify,
-            patch.object(Customer, "get_or_none", new_callable=AsyncMock) as lookup,
-        ):
-            lookup.return_value = customer
-            delegation = issue_internal_delegation(customer)
-            result = await get_internal_customer("service-token", delegation)
-            self.assertIs(result, customer)
-            self.assertEqual(lookup.await_args.kwargs["id"], customer.id)
-            self.assertEqual(
-                verify.call_args.kwargs["expected_client_id"], "service-client"
-            )
-
-            with self.assertRaises(UnauthorizedError):
-                await get_internal_customer("service-token", None)
-
-    async def test_rejects_delegation_for_wrong_scope(self) -> None:
-        customer = Customer(id=uuid4(), auth_issuer=ISSUER, auth_subject="subject")
-        with (
-            patch.object(settings, "cognito_internal_client_id", "service-client"),
-            patch.object(settings, "internal_delegation_secret", SecretStr("x" * 32)),
-            patch(
-                "app.api.services.internal_auth.verify_cognito_access_token",
-                return_value={
-                    "sub": "service-client",
-                    "scope": settings.cognito_internal_scope,
-                },
-            ),
-        ):
-            delegation = issue_internal_delegation(customer)
-            claims = jwt.decode(
-                delegation,
-                "x" * 32,
-                algorithms=["HS256"],
-                options={"verify_aud": False},
-            )
-            claims["scope"] = "orders:write"
-            invalid = jwt.encode(claims, "x" * 32, algorithm="HS256")
-            with self.assertRaises(UnauthorizedError):
-                await get_internal_customer("service-token", invalid)
-
-    async def test_rejects_service_token_without_required_scope(self) -> None:
-        customer = Customer(id=uuid4(), auth_issuer=ISSUER, auth_subject="subject")
-        with (
-            patch.object(settings, "cognito_internal_client_id", "service-client"),
-            patch.object(settings, "internal_delegation_secret", SecretStr("x" * 32)),
-            patch(
-                "app.api.services.internal_auth.verify_cognito_access_token",
-                return_value={"sub": "service-client", "scope": "other:read"},
-            ),
-            patch.object(Customer, "get_or_none", new_callable=AsyncMock) as lookup,
-        ):
-            with self.assertRaises(UnauthorizedError):
-                await get_internal_customer(
-                    "service-token", issue_internal_delegation(customer)
-                )
-            lookup.assert_not_awaited()
 
 
 class CustomerResolutionTests(unittest.IsolatedAsyncioTestCase):

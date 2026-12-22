@@ -53,6 +53,7 @@ All routes below are registered in `app/main.py`. Live Cognito and PostgreSQL ve
 | `GET /api/v1/me` | Yes | `200 Customer` | Resolve or create the customer row for a valid Cognito identity. |
 | `GET /api/v1/orders` | Yes | `200 Page<OrderSummary>` | List the current customer's orders, newest first. |
 | `GET /api/v1/orders/{order_id}` | Yes | `200 OrderDetail` | Read one owned order and its non-deleted items. |
+| `GET /api/v1/orders/{order_id}/facts` | Yes | `200 OrderFacts` | Read the owned order, its items, and latest shipment event. |
 | `GET /api/v1/orders/{order_id}/shipment-events` | Yes | `200 Page<ShipmentEvent>` | Read recorded events in chronological order. |
 | `GET /api/v1/orders/{order_id}/action-requests` | Yes | `200 Page<ActionRequest>` | Read durable requests for an owned order, newest first. |
 | `GET /api/v1/policies/{policy_type}/current` | Yes | `200 Policy` | Read the currently published, effective policy and sources. |
@@ -128,16 +129,9 @@ Before writing, recheck ownership, preview expiry and status, effective policy, 
 
 `POST /previews/{preview_id}/reject` takes no body. For an owned, pending preview, set status to `rejected` and return the `Preview` shape. A consumed, expired, or already rejected preview returns `409`. Rejection never changes order or item state.
 
-## Internal order reads for a later MCP client
+## MCP order reads
 
-These routes are registered but fail closed until internal authentication is configured. A raw `customer_id` header, private network location, or MCP tool argument is not authorization.
-
-| Method and path | Response |
-| --- | --- |
-| `GET /internal/v1/orders/{order_id}/facts` | Bounded `OrderDetail` plus current order version and latest recorded shipment fact; explicit `null` for missing facts. |
-| `GET /internal/v1/orders/{order_id}/shipment-events` | Same owned event facts and chronology as the public route. |
-
-The internal and public routes call the same ownership-aware `OrderService`. Internal requests require `Authorization: Bearer <Cognito M2M access token>` from a separate app client with the configured custom scope, plus `X-Aftercart-Delegation: <signed customer token>`. The backend issues the delegation for an already authenticated customer; it expires after 60 seconds and is signed with `INTERNAL_DELEGATION_SECRET` (at least 32 characters). Configure `COGNITO_INTERNAL_CLIENT_ID` and, if needed, `COGNITO_INTERNAL_SCOPE` (default `aftercart/internal.read`). The backend verifies both tokens and rechecks customer and order ownership. The MCP server itself belongs to a later phase. See [Cognito M2M access token claims](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-access-token.html).
+The MCP order tools call the customer-authenticated order routes with the verified customer's Cognito access token. The UI does not need to use the facts route. Any client with a valid customer token can call it, so FastAPI still checks order ownership. A raw `customer_id` header or MCP tool argument is not authorization. The token stays outside model-visible arguments and results.
 
 ## Operator workflows, not customer APIs
 
@@ -151,6 +145,6 @@ The internal and public routes call the same ownership-aware `OrderService`. Int
 2. Owned order list/detail, shipment events, and action-request reads.
 3. Policy publication/ingestion, current-policy read, and passage search.
 4. Deterministic decision and preview reads.
-5. Transactional confirm/reject/status and the authenticated internal order reads.
+5. Transactional confirm/reject/status and customer-authenticated order facts.
 
 The existing operational endpoints are `GET /health/live` (`200 {"status":"ok"}`) and `GET /health/ready` (`200` when the database check passes; `503` otherwise). They remain outside `/api/v1`. Liveness is independent of the database and readiness depends on it. The `503` response uses the shared error envelope and includes check details.
